@@ -1,0 +1,3 @@
+- insert:
+    - id: codex-dsh-delegation
+      name: '@local/codex-dsh-delegation'

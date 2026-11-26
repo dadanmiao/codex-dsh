@@ -1,0 +1,22 @@
+name: Windows CI
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.21.0'
+      - run: node --test
+      - name: Check PowerShell syntax
+        shell: pwsh
+        run: |
+          Get-ChildItem deployment -Filter *.ps1 | ForEach-Object {
+              $tokens = $errors = $null
+              [System.Management.Automation.Language.Parser]::ParseFile(
+                  $_.FullName, [ref]$tokens, [ref]$errors) | Out-Null
+              if ($errors) { throw ($errors | Out-String) }
+          }
