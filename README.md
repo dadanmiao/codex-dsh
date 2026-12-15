@@ -18,7 +18,7 @@ flowchart LR
 
 ## 安装和更新
 
-需要 Windows、PowerShell 7、PATH 上的 Node.js 24 和 Desktop 自带的 `dsh.cmd`。部署在 Harness `0.2.2-rc.3` 上验证。使用既有配置中的 `linyun/deepseek-v4-1-flash-261017`，显式指定 `max`。该路由在本机声明 1,000,000 上下文、128,000 最大输出，且配置映射 `max → max`。实际用量来自 Harness 提交的供应商使用记录，缺失值和费用留空。
+需要 Windows、PowerShell 7、PATH 上的 Node.js 24 和 Desktop 自带的 `dsh.cmd`。部署在 Harness `0.2.2-rc.3` 上验证。使用既有配置中的 `deepseek-official/deepseek-flash`，显式指定 `max`。实际用量来自 Harness 提交的供应商使用记录，缺失值和费用留空。
 
 ```powershell
 node --test
@@ -29,7 +29,7 @@ pwsh -File ./deployment/install.ps1
 
 Codex 规则追加到有效的用户级 `AGENTS.md`。Skill 安装到 `%USERPROFILE%/.agents/skills/codex-dsh-dispatch/SKILL.md`。新项目可以直接使用；已有聊天重新开始后加载全局指令。桌面应用需要处于运行状态，隐藏到托盘时仍可处理任务。
 
-TUI 在本机把同一供应商注册为 `lingyun`。安装器给它增加 `linyun` YAML 别名来识别 Desktop 持久化的模型路由。两个名字引用同一份配置。已配好别名，或没有这个 TUI profile 的机器，可以使用 `-SkipTuiAlias`。
+Desktop 与 TUI 共用官方路由。请在 Harness 中配置官方 API，并在 TUI 选择 deepseek-official/deepseek-flash 和 max。安装器保留既有供应商和历史别名。
 
 ## 日常使用
 
@@ -60,4 +60,4 @@ Headless 和 SDK 可同用持久化后端。这个版本的 Desktop 实时视图
 - [Codex 用户级 Skill](https://learn.chatgpt.com/docs/build-skills)
 - [Codex 全局 AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
 
-撤销部署时，先结束调度任务，并用 `dsh plugin --profile desktop remove @local/codex-dsh-delegation` 移除本插件。从用户级 AGENTS 文件移除带 `codex-dsh-dispatch` 注释标记的区段，并移走对应 Skill 文件夹。TUI 原始配置在备份目录的 `tui-cordis.patch.yml`。若其后有其他设置变化，只撤销锚点和别名两行。原有会话始终保存在 Harness 数据目录。
+撤销部署时，先结束调度任务，并用 `dsh plugin --profile desktop remove @local/codex-dsh-delegation` 移除本插件。从用户级 AGENTS 文件移除带 `codex-dsh-dispatch` 注释标记的区段，并移走对应 Skill 文件夹。原有会话始终保存在 Harness 数据目录。

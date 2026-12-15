@@ -29,7 +29,7 @@ test('summarize a resumed interval with the committed route, final reply and rep
     { seq: 2, type: 'turn/start', data: {} },
     { seq: 3, type: 'step/start', data: {} },
     { seq: 4, type: 'request/header', data: { header: {
-      config: { provider: 'linyun', model: 'deepseek-v4-1-flash-261017', reasoningEffort: 'max' },
+      config: { provider: 'deepseek-official', model: 'deepseek-flash', reasoningEffort: 'max' },
     } } },
     { seq: 5, type: 'assistant/message', data: {
       message: { content: [{ type: 'reasoning', text: 'private' }, { type: 'text', text: 'Latest reply' }] },
@@ -40,7 +40,7 @@ test('summarize a resumed interval with the committed route, final reply and rep
   assert.deepEqual(summarize(events, 2), {
     text: 'Latest reply',
     outcome: 'completed',
-    route: { provider: 'linyun', model: 'deepseek-v4-1-flash-261017', reasoningEffort: 'max' },
+    route: { provider: 'deepseek-official', model: 'deepseek-flash', reasoningEffort: 'max' },
     endedAt: 17,
     usage: {
       reportedResponses: 1,

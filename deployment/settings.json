@@ -1,6 +1,6 @@
 {
-  "provider": "linyun",
-  "model": "deepseek-v4-1-flash-261017",
+  "provider": "deepseek-official",
+  "model": "deepseek-flash",
   "reasoningEffort": "max",
   "maxParallel": 3
 }

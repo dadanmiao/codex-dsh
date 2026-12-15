@@ -1,4 +1,4 @@
-param([switch]$SkipCodex, [switch]$SkipTuiAlias)
+param([switch]$SkipCodex)
 $ErrorActionPreference = 'Stop'
 $project = Split-Path $PSScriptRoot -Parent
 $dsh = (Get-Command dsh.cmd).Source
@@ -55,7 +55,6 @@ foreach ($file in 'package.json','pnpm-lock.yaml','cordis.patch.yml','pnpm-works
 }
 & $dsh plugin --profile desktop add "link:$install"
 if ($LASTEXITCODE -ne 0) { throw 'Desktop 插件安装失败' }
-if (-not $SkipTuiAlias) { & (Join-Path $PSScriptRoot 'add-tui-alias.ps1') -BackupDirectory $backup }
 
 if (-not $SkipCodex) {
     $codexDir = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $env:USERPROFILE '.codex' }
