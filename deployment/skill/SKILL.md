@@ -9,7 +9,8 @@ description: 自动委派给 DeepSeek Harness Desktop 的独立工程任务，�
 
 - 使用 `start --name <任务名> --cwd <绝对目录> --prompt <文件> --mode read-only` 派发。派发成功后告知用户任务名、模型、档位和 Session ID，结束时报告结果。授权的实现与测试需要写入时用 `workspace-write`，并明确目标文件。RTL 任务明确时钟、复位、接口、位宽、握手、状态机与仿真要求，以适用项为准。关键架构或协议更改由 Codex 决策。
 - 默认固定使用 `deepseek-official/deepseek-flash` 的 `max`。Desktop 会话记录失败时优先定位原因。同一任务用 `resume <任务ID> --prompt <补充指令>`。两次针对性修复后仍无实质进展，Codex 接管或重新拆分。其他收费模型要先说明模型、档位、处理范围和具体阻塞，并取得用户授权。
-- 独立任务可以并行，默认上限 3。存在写冲突时使用独立 worktree。有关联的任务按依赖顺序。对已配置授权的 SSH 工作，沿用现有工具与账号，只在授权范围内执行。网络、凭据或审批不足时报告实际阻塞。
+- 独立任务可以并行，默认上限 8。存在写冲突时使用独立 worktree。有关联的任务按依赖顺序。对已配置授权的 SSH 工作，沿用现有工具与账号，只在授权范围内执行。网络、凭据或审批不足时报告实际阻塞。
+- 不为删除沙箱无权清理的临时目录申请提权，保留并在摘要中说明。遇到 waiting-approval 时检查审批原因，禁止自动同意或绕过授权。无人接管且无其他在途工作的审批默认等待 600 秒，超时暂停并保留历史。用 status 核对 paused 和 pauseReason，处理阻塞后按需 resume 同一任务。
 - `wait <任务ID> --seconds 45` 等待一次状态变化或超时。用 `status <任务ID>` 或 `list` 查询。摘要要求写明修改文件、关键变更、测试命令和结果、未解决的问题。Codex 检查关键 diff 与可复核测试证据。
 - `cancel <任务ID>` 取消执行。人工接管用 `handoff <任务ID>`，等待终态后在 Desktop 历史打开同一会话，或从原工作目录运行 `dsh-tui --resume <Session ID>`。人工接管后用 `collect <任务ID>` 读取原会话最新摘要。经用户明确交还，并关闭持有会话的 UI 或 TUI 后，才用 `resume <任务ID> --reclaim --prompt <文件>`。
 - Desktop 未运行时，可用已安装程序路径 `@DESKTOP@` 正常启动。会话或档位不可用时报告具体错误。用户本轮要求暂停外部委派或全部由 Codex 完成时直接遵循。

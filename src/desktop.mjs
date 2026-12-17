@@ -25,6 +25,36 @@ function errorKind(error) {
   return typeof error?.code === 'string' ? error.code : error?.name ?? 'Error'
 }
 
+// Only pause a blocked delegation. A long simulation is not a timeout.
+export function pendingApproval(events) {
+  const jobs = new Set()
+  const calls = new Set()
+  const pending = new Map()
+  for (const { type, data, time } of events) {
+    if (type === 'job/registered') jobs.add(data.jobId)
+    if (type === 'job/settled') jobs.delete(data.jobId)
+    if (type === 'tool/call') calls.add(data.callId)
+    if (type === 'tool/result') calls.delete(data.message.toolCallId)
+    if (type === 'approval/asked') pending.set(data.id, { id: data.id, callId: data.callId, tool: data.toolName, since: time })
+    if (type === 'approval/decided') pending.delete(data.id)
+    if (type === 'turn/end') {
+      pending.clear()
+      calls.clear()
+    }
+  }
+  if (pending.size !== 1) return null
+  const [item] = pending.values()
+  return { ...item, blockedOnly: jobs.size === 0 && calls.size === 1 && calls.has(item.callId) }
+}
+
+export function shouldPauseApproval(run, seconds, now) {
+  const pending = run.task.approval
+  const inbox = run.agent.inbox
+  return !run.stop && !run.human && pending?.blockedOnly === true &&
+    !inbox.nextTurn.length && !inbox.nextStep.length &&
+    seconds > 0 && now - pending.since >= seconds * 1000
+}
+
 export function apply(ctx) {
   const { jobs, inbox } = local()
   const store = storage(jobs, inbox)
@@ -44,6 +74,29 @@ export function apply(ctx) {
   function update(task, changes) {
     Object.assign(task, changes, { updatedAt: time() })
     store.save('tasks', task.id, task)
+  }
+
+  function checkApprovals() {
+    for (const run of active.values()) {
+      const { task, agent } = run
+      if (!agent || run.stop || run.human || !['running', 'waiting-approval'].includes(task.status)) continue
+      const { session } = agent
+      if (run.checkedSeq !== session.seq) {
+        const current = pendingApproval(session.snapshotEvents(task.from))
+        if (current?.id !== task.approval?.id || current?.blockedOnly !== task.approval?.blockedOnly) {
+          update(task, { approval: current, status: current ? 'waiting-approval' : 'running' })
+        }
+        run.checkedSeq = session.seq
+      }
+      const pending = task.approval
+      if (!pending?.blockedOnly) continue
+      const seconds = settings().approvalTimeoutSeconds ?? 600
+      if (!shouldPauseApproval(run, seconds, Date.now())) continue
+      run.stop = 'approval-timeout'
+      update(task, { status: 'stopping', pauseReason: run.stop })
+      log(run.stop, { id: task.id, tool: pending.tool })
+      agent.cancel({ kind: 'user' }, { keepInbox: true })
+    }
   }
 
   const publish = (id, response) => store.save('responses', id, response)
@@ -111,7 +164,7 @@ export function apply(ctx) {
           : run.stop ? 'paused' : run.result?.outcome === 'completed' ? 'completed'
             : run.result?.outcome === 'aborted' ? 'paused' : 'failed'
         update(task, {
-          status, finishedAt: time(), owner: run.error ? 'unknown' : status === 'handed-off' ? 'human' : 'released',
+          status, approval: null, finishedAt: time(), owner: run.error ? 'unknown' : status === 'handed-off' ? 'human' : 'released',
           result: run.result ?? null, error: run.error ?? null,
         })
         log(status, { id: task.id, sessionId: task.sessionId })
@@ -150,7 +203,7 @@ export function apply(ctx) {
     }
     const route = { provider, model, reasoningEffort }
     const run = { task, requestId: id }
-    update(task, { ...route, owner: 'codex', status: 'starting', startedAt: time(),
+    update(task, { ...route, owner: 'codex', status: 'starting', approval: null, pauseReason: null, startedAt: time(),
       finishedAt: null, result: null, error: null, runs: task.runs + 1 })
     active.set(task.id, run)
     log(resume ? 'resume' : 'start', { id: task.id, sessionId: task.sessionId })
@@ -160,7 +213,7 @@ export function apply(ctx) {
   }
 
   async function command(id, req) {
-    if (req.command === 'ping') return { pid, instance, maxParallel: settings().maxParallel }
+    if (req.command === 'ping') return { pid, instance, maxParallel: settings().maxParallel, approvalTimeoutSeconds: settings().approvalTimeoutSeconds ?? 600, active: active.size }
     if (req.command === 'start' || req.command === 'resume') return launch(id, req)
     const task = getTask(req.id)
     const run = active.get(req.id)
@@ -217,7 +270,10 @@ export function apply(ctx) {
   }
   const watcher = watch(requestDir, scanNow)
   watcher.on('error', error => log('watch-error', { error: errorKind(error) }))
-  const retry = setInterval(scanNow, 3000)
+  const retry = setInterval(() => {
+    scanNow()
+    try { checkApprovals() } catch (error) { log('approval-check-error', { error: errorKind(error) }) }
+  }, 3000)
   const offStatus = ctx.on('api-session/status', (sessionId, running) => {
     const run = [...active.values()].find(item => item.task.sessionId === sessionId)
     if (run) log('desktop-status', { id: run.task.id, sessionId, running })

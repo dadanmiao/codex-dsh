@@ -2,5 +2,6 @@
   "provider": "deepseek-official",
   "model": "deepseek-flash",
   "reasoningEffort": "max",
-  "maxParallel": 3
+  "maxParallel": 8,
+  "approvalTimeoutSeconds": 600
 }

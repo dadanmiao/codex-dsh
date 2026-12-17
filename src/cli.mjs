@@ -68,6 +68,7 @@ async function main() {
   if (['start', 'resume'].includes(command)) {
     if (!values.prompt) throw new Error('需要 --prompt <UTF-8文件|->')
     request.prompt = readFileSync(values.prompt === '-' ? 0 : values.prompt, 'utf8')
+    if (request.prompt.trim()) request.prompt += '\n\n临时目录若因沙箱权限无法删除，请保留并在摘要中说明，不要为清理临时目录请求提权。'
     request.reclaim = values.reclaim
   }
   if (command === 'start') {

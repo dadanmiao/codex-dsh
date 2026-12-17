@@ -16,6 +16,12 @@ flowchart LR
     R --> C
 ```
 
+## 并行与审批
+
+默认最多同时委派 8 项，重叠写目录仍互斥。通过部署目录 settings.json 调整 maxParallel 与 approvalTimeoutSeconds（默认 600 秒，设为 0 关闭审批超时）。插件每 3 秒检查一次当前回合。status 显示 waiting-approval、工具和时间，只有单个审批阻塞、没有其他在途工具和作业且无人接手时才请求原生暂停。暂停保留会话，不同意审批。原生清理结束后才能释放名额。长计算不触发该超时。
+
+用 ping 核实上限、活动数量及审批超时。遇到 paused 且 pauseReason 为 approval-timeout，先核对操作是否仍有必要，再用原任务 ID 续接。插件代码更新需重启 Desktop，参数可热读。
+
 ## 安装和更新
 
 需要 Windows、PowerShell 7、PATH 上的 Node.js 24 和 Desktop 自带的 `dsh.cmd`。部署在 Harness `0.2.2-rc.3` 上验证。使用既有配置中的 `deepseek-official/deepseek-flash`，显式指定 `max`。实际用量来自 Harness 提交的供应商使用记录，缺失值和费用留空。
